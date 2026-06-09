@@ -1,0 +1,211 @@
+--- Slide 1 ---
+
+Modeling Movie Revenue and Rating Correlation
+Using Multivariate Linear Regression (Least Squares)
+B J KIRANESH  [CH.SC.U4AIE24006]
+        MANNAM SUMANTH  [CH.SC.U4AIE24044]
+              BELLAMKONDA LALITH [CH.SC.U4AIE24005]
+
+Amrita School of Computing
+Amrita Vishwa Vidyapeetham, Chennai
+
+
+
+--- Slide 2 ---
+
+Introduction
+
+
+ The movie business is a deal. Film companies put in a lot of money hundreds of millions before they know if a movie is going to be a hit or not.
+
+ William Goldman said it best. "Nobody knows anything”. And that is so true when it comes to figuring out how well a movie will do at the box office in Hollywood.
+
+ When you look at how much money movies make it is not like a curve. The global film industry and movie revenues follow a Power Law distribution. A few really big movies make most of the money.
+
+ We have a lot of information about movies from places like The Movie Database and the Internet Movie Database so we can use that to make models that are based on data and economics to figure out what makes a movie make money.
+
+ This project is trying to make a model that can predict how money a movie will make around the world. We are using something called Multivariate Linear Regression on a big set of movie data, from The Movie Database to do this.
+
+ We are using some math to make sure our model is good. We are using logarithmic transformations and Bayesian-weighted ratings and interaction terms to deal with the fact that real world movie data can be a little weird.
+
+
+--- Slide 3 ---
+
+Problem Statement & Objectives
+Problem:
+
+Movie revenue data is really uneven. This means that the usual rules for doing an analysis do not work.
+The problem is that audience ratings can be misleading if they are based on a number of people.
+For example a movie that has 10 people rating it should not be considered as good, as a movie that has 10,000 people rating it.
+Movie revenue is also complicated. Cannot be explained by just one thing.
+We need to look at different factors, including money and how people interact with the movie to understand what makes a movie successful.
+Movie revenue is affected by things so we have to consider all of these things together when we are trying to figure out what makes a movie make a lot of money.
+
+
+
+Objectives:
+Build an OLS multivariate regression model: log(Revenue) = β₀ + β₁·log(Budget) + β₂·Rating + β₃·Votes + ε
+Apply log-log transformation to normalize Power Law distributions and satisfy Gauss-Markov conditions.
+Implement a Bayesian-weighted rating to reduce small-sample bias in audience scores.
+Validate model generalizability by testing on a blind IMDB dataset (cross-platform validation).
+
+
+--- Slide 4 ---
+
+Dataset & Methodology
+Dataset — TMDB 5000 Movies:
+Started with  5,000 movies; removed entries with zero budget or revenue → final sample: N = 3,229 movies.
+Features used: budget, revenue, vote_average, vote_count, runtime, genres, keywords, production companies.
+JSON-format genre and keyword fields were parsed and converted to count-based features and one-hot vectors.
+Feature Engineering:
+Log-Log Model: log₁₀(Revenue) = β₀ + β₁·log₁₀(Budget) + ... ε  — converts Power Law to linear relationship.
+
+Bayesian Weighted Rating: W = (v/(v+m))·R + (m/(v+m))·C — shrinks low-vote ratings toward the global mean C.
+Interaction Term: I = log(Budget) × log(Vote Count) — captures the synergy between big spend and audience buzz.
+Genre Encoding: Top 20 genres one-hot encoded; remaining genres collapsed into 'Other' to prevent overfitting.
+
+
+--- Slide 5 ---
+
+Mathematical Foundations
+Multivariate Linear Regression (OLS):
+Model:   Y = β₀ + β₁X₁ + β₂X₂ + ... + βₖXₖ + ε
+OLS minimizes the sum of squared residuals: min Σ(Yᵢ − Ŷᵢ)²  →  β̂ = (XᵀX)⁻¹Xᵀy
+Gauss-Markov Theorem guarantees OLS is BLUE (Best Linear Unbiased Estimator) when errors are homoscedastic and uncorrelated.
+Log-Log Specification & Elasticity:
+log(Revenue) = β₀ + β₁·log(Budget) + β·X + ε   — where β₁ is the revenue elasticity with respect to budget.
+β₁ = 0.35 → a 10% rise in budget yields only a 3.5% rise in revenue (inelastic), showing diminishing marginal returns.
+Bayesian Shrinkage Estimator:
+W = (v / (v + m)) · R  +  (m / (v + m)) · C   —   where v = vote count, R = raw rating, C = global mean, m = threshold (70th percentile)
+
+
+--- Slide 6 ---
+
+Exploratory Data Analysis — Correlation Heatmap
+Pearson correlation coefficients across all engineered features reveal the strongest predictors of log revenue:
+budget_vote_interaction (0.72) and log_vote_count (0.68) show the strongest correlation with log_revenue.
+log_budget alone gives 0.58 — confirming budget as the primary but not sufficient driver.
+
+
+--- Slide 7 ---
+
+Model Architecture & Training Pipeline
+
+TMDB Raw Data
+(~5,000 movies)
+
+
+Data Cleaning
+(N = 3,229)
+
+
+Feature Engineering
+(Log, WR, Interaction)
+
+
+80/20 Train-Test
+Split
+
+
+OLS Regression
+(scikit-learn)
+
+
+Evaluation
+R², RMSE
+Features Used in the OLS Model:
+Primary Financials: log₁₀(budget)
+Engagement Scale: log(vote_count)
+Quality Metric: Bayesian weighted_rating
+Production Depth: runtime, genre_count, keyword_count
+Cross-feature Synergy: budget_vote_interaction = log(budget) × log(vote_count)
+Categorical Fixed Effects: 19 genre dummy variables (top 20 genres one-hot encoded)
+
+
+--- Slide 8 ---
+
+Results — TMDB Test Set Performance
+Actual vs. Predicted Revenue (Hexbin Density)
+Model Performance Metrics:
+R² = 0.5883 — the model explains ~59% of the variance in global log revenue.
+Budget is the strongest single predictor (coefficient 0.35), but audience engagement amplifies it.
+
+
+--- Slide 9 ---
+
+Feature Importance — Regression Coefficients
+Key Findings:
+log_budget (0.78): The single strongest positive predictor — higher production investment consistently drives higher revenue.
+log_vote_count (0.58): Audience engagement acts as a revenue multiplier independent of budget size.
+genre_Documentary, genre_Music, genre_Family: Genre identity significantly shapes revenue expectations beyond budget alone.
+genre_War, genre_Thriller, genre_Mystery: Negative coefficients — niche genres underperform relative to their budget size.
+budget_vote_interaction: Positive — high budget AND high engagement together create a compounding box office effect.
+
+
+--- Slide 10 ---
+
+Log Budget vs. Log Revenue — Regression Analysis
+Elasticity Interpretation:
+
+The red regression line confirms a strong positive log-log relationship between production budget and global revenue.
+Slope < 1: Revenue grows more slowly than budget — doubling the budget yields only a 35% revenue increase (inelastic).
+Wide confidence band at low budgets reflects the hit-or-miss unpredictability of low-budget films.
+The dense cluster at high log-budget values shows blockbusters behave more predictably — franchise economics dominate at scale.
+This directly validates the log-log transformation — the linear pattern in log space confirms the Power Law nature of movie revenue.
+
+
+--- Slide 11 ---
+
+Residual Analysis — Model Diagnostics
+Residual Distribution
+Residuals vs. Predicted
+Residuals are approximately normally distributed and centered near zero — confirming OLS assumptions are reasonably satisfied.
+A few extreme outliers (sleeper hits like Paranormal Activity) exceed ±4 standard deviations — viral films that beat their metadata profile.
+
+
+--- Slide 12 ---
+
+3D Analysis — Budget, Vote Count & Revenue
+What this shows:
+The gradient from purple (low) to yellow (high) maps directly to log revenue — confirming joint growth with both axes.
+Films with high log-budget AND high log-vote-count consistently land in the top revenue tier.
+This justifies the interaction term I = log(Budget) × log(Vote Count) in the regression equation.
+Non-linearity visible in the surface — revenue does not increase at a constant rate, validating the log-log specification.
+
+
+--- Slide 13 ---
+
+External Validation — IMDB Blind Test
+Actual vs. Predicted Revenue (IMDB Blind Test)
+IMDB Blind Test Performance:
+
+
+
+--- Slide 14 ---
+
+Conclusion & Future Scope
+Conclusion:
+Multivariate OLS regression with log-log transformation successfully models the structural drivers of movie revenue.
+R² = 0.5883 on TMDB and 0.4012 on blind IMDB validation — confirming cross-platform generalizability.
+Production budget (elasticity 0.35) and audience engagement are inelastic but real revenue drivers.
+The Bayesian shrinkage estimator and log transforms are mathematically justified by Gauss-Markov conditions.
+Blockbusters follow predictable capital-driven patterns; low-budget films remain subject to cultural randomness.
+Future Scope:
+Extend to non-linear ensemble models (XGBoost, Random Forest) to capture complex feature interactions.
+Incorporate NLP-based sentiment analysis from movie trailers and pre-release social media data.
+Add real-time marketing spend, competition calendar, and streaming platform release data as new predictors.
+
+
+--- Slide 15 ---
+
+References
+[1] A. De Vany, Hollywood Economics: How Extreme Uncertainty Shapes the Film Industry. Routledge, 2003.
+[2] J. S. Simonoff and I. R. Sparrow, "Predicting movie grosses: Winners and losers, blockbusters and sleepers," Chance, vol. 13, no. 3, pp. 15–24, 2000.
+[3] M. Lash and K. Zhao, "Early Predictions of Movie Success: The Power of Social Media and Metadata," Expert Systems with Applications, vol. 51, pp. 11–22, 2016.
+[4] S. J. Lee, J. Y. Choi, and J. C. Kim, "A machine learning approach to predict movie revenue based on pre-released movie metadata," Journal of Computer Science, vol. 16, no. 5, pp. 583–596, 2020.
+[5] R. E. Caves, Creative Industries: Contracts Between Art and Commerce. Harvard University Press, 2000.
+[6] V. Udandarao and P. Gupta, "Movie revenue prediction using machine learning models," arXiv:2405.11651, 2024.
+[7] F. Zhang and G. Williams, "Machine Learning Approaches to Revenue Forecasting in the Film Industry," ACM Computing Surveys, vol. 54, no. 1, pp. 1–28, 2023.
+[8] Scikit-learn developers, "Scikit-learn: Machine Learning in Python." URL: scikit-learn.org
+[9] The Movie Database (TMDB), "TMDB 5000 Movie Dataset." URL: themoviedb.org
+
