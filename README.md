@@ -106,12 +106,5 @@ pip install pandas numpy matplotlib seaborn scikit-learn
    ```
    *This saves the blind-testing charts under `analysis_outputs/verification_results/`.*
 
----
-
-## 👥 Contributors
-
-* **B J Kiranesh** (CH.SC.U4AIE24006)
-* **Mannam Sumanth** (CH.SC.U4AIE24044)
-* **Bellamkonda Lalith** (CH.SC.U4AIE24005)
 
 *Amrita School of Computing, Amrita Vishwa Vidyapeetham, Chennai.*
